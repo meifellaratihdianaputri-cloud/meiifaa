@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Game Flora & Fauna Indonesia — EduHOTS</title>
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#16a34a;--muted:#94a3b8;--glass: rgba(255,255,255,0.03)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#071126 0%, #082030 60%);color:#e6eef6;min-height:100vh}
+  .wrap{max-width:1000px;margin:28px auto;padding:20px}
+  header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+  .logo{width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,#1e3a8a,#10b981);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+  h1{margin:0;font-size:20px}
+  p.lead{margin:4px 0 0;color:var(--muted)}
+  .card{background:var(--card);border-radius:12px;padding:18px;margin-top:14px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button, .btn{cursor:pointer;border:0;padding:10px 14px;border-radius:10px;background:linear-gradient(180deg,#0ea5a9,#0284c7);color:white;font-weight:600}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .section{margin-top:14px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .col{flex:1;min-width:260px}
+  .q{background:var(--glass);padding:12px;border-radius:10px}
+  .choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .choice{background:rgba(255,255,255,0.03);padding:10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+  .choice:hover{border-color:rgba(255,255,255,0.06)}
+  .choice.correct{outline:2px solid rgba(16,185,129,0.25);background:linear-gradient(90deg,rgba(16,185,129,0.06),transparent)}
+  .choice.wrong{outline:2px solid rgba(239,68,68,0.18);background:linear-gradient(90deg,rgba(239,68,68,0.04),transparent)}
+  .hide{display:none}
+  .scoreboard{display:flex;gap:12px;align-items:center}
+  .pill{background:rgba(255,255,255,0.04);padding:8px 12px;border-radius:999px;color:var(--muted)}
+  /* Drag & drop board */
+  .d-board{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+  .dropzone{min-height:80px;border-radius:8px;padding:10px;background:rgba(255,255,255,0.02);border:1px dashed rgba(255,255,255,0.03)}
+  .dragitem{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);cursor:grab;margin:6px 0}
+  .dragitem.dragging{opacity:0.6}
+  .explain{margin-top:10px;color:var(--muted);font-size:14px}
+  textarea{width:100%;min-height:80px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+  .result{font-size:18px;font-weight:700;margin-top:10px}
+  footer{margin-top:18px;color:var(--muted);font-size:13px}
+  @media(max-width:600px){.d-board{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">FF</div>
+    <div>
+      <h1>Game: Flora & Fauna Indonesia — EduHOTS</h1>
+      <p class="lead">Pelajari flora & fauna Indonesia lewat soal berpikir — identifikasi, analisis adaptasi, dan solusi skenario.</p>
+    </div>
+  </header>
+
+  <div class="card" id="intro">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:700">Aturan singkat</div>
+        <div class="explain">3 level — tiap level memberi skor. Jawaban disertai penjelasan. Level 3 meminta argumen singkat: tulis alasan kamu.</div>
+      </div>
+      <div class="scoreboard">
+        <div class="pill">Level: <span id="level-label">0</span></div>
+        <div class="pill">Skor: <span id="score">0</span></div>
+      </div>
+    </div>
+
+    <div class="controls" style="margin-top:12px">
+      <button id="startBtn">Mulai Game</button>
+      <button id="resetBtn" class="btn-ghost">Reset Semua</button>
+      <button id="hintBtn" class="btn-ghost">Tunjukkan Contoh Jawaban (Level 3)</button>
+    </div>
+  </div>
+
+  <!-- Level 1 -->
+  <div class="card section hide" id="level1">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Level 1 — Identifikasi Cepat</strong>
+      <div class="pill">Soal <span id="qnum1">1</span> / <span id="qcount1">3</span></div>
+    </div>
+    <div class="q" id="q1text" style="margin-top:10px"></div>
+    <div class="choices" id="choices1"></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button id="next1" class="btn">Jawab & Lanjut</button>
+      <button id="skip1" class="btn-ghost">Lewati</button>
+    </div>
+    <div class="explain" id="explain1"></div>
+  </div>
+
+  <!-- Level 2 -->
+  <div class="card section hide" id="level2">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Level 2 — Cocokkan Adaptasi (Drag & Drop)</strong>
+      <div class="pill">Skor jika benar: 20</div>
+    </div>
+    <div class="explain">Seret adaptasi di kiri ke wilayah spesies yang cocok di kanan. Semua harus terisi untuk dinilai.</div>
+    <div class="d-board" id="board2" style="margin-top:12px">
+      <div>
+        <div style="font-weight:700">Adaptasi (seret ini)</div>
+        <div id="adaptList"></div>
+      </div>
+      <div>
+        <div style="font-weight:700">Spesies (drop di sini)</div>
+        <div id="zones"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button id="check2" class="btn">Periksa Level 2</button>
+    </div>
+    <div class="explain" id="explain2"></div>
+  </div>
+
+  <!-- Level 3 -->
+  <div class="card section hide" id="level3">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Level 3 — Skenario & Analisis (HOTS)</strong>
+      <div class="pill">Skor jika jawaban berkualitas: 30</div>
+    </div>
+    <div class="q" id="scenarioText" style="margin-top:10px"></div>
+    <div style="margin-top:10px">
+      <label>Jawaban singkat (jelaskan solusi/argumentasimu):</label>
+      <textarea id="shortAnswer" placeholder="Tulis jawabanmu di sini..."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="submit3" class="btn">Kumpulkan Jawaban</button>
+      <button id="example3" class="btn-ghost">Tampilkan Contoh</button>
+    </div>
+    <div class="explain" id="explain3"></div>
+  </div>
+
+  <!-- Summary -->
+  <div class="card section hide" id="summary">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Ringkasan Hasil</strong>
+      <div class="pill">Nilai Akhir: <span id="finalScore">0</span></div>
+    </div>
+    <div class="explain" id="summaryText" style="margin-top:12px"></div>
+    <div style="margin-top:12px">
+      <button id="replay" class="btn">Main Lagi</button>
+    </div>
+    <footer>
+      <div>Tip: Untuk memperkaya game, kamu bisa mengganti teks soal dan menambahkan gambar (ganti placeholder pada data di script).</div>
+    </footer>
+  </div>
+</div>
+
+<script>
+/* Data soal — bisa diubah/diperluas */
+const dataLevel1 = [
+  { q: "Burung Cendrawasih terkenal karena ...", choices:["Bulu yang pantulan cahaya untuk menarik pasangan","Berkembang biak di air","Makan buah putih saja"], ans:0, explain:"Cendrawasih punya bulu yang berwarna mencolok untuk menarik betina (contoh seleksi seksual)." },
+  { q: "Rafflesia arnoldii adalah tumbuhan yang ...", choices:["Parasit tanpa daun yang berukuran besar","Mampu fotosintesis di bawah tanah","Berbunga tiap minggu"], ans:0, explain:"Rafflesia adalah parasit yang tidak punya daun dan mengambil nutrisi dari inangnya." },
+  { q: "Komodo memiliki kemampuan unik berupa ...", choices:["Racun di air liurnya","Kemampuan terbang jarak pendek","Membedakan warna dengan sangat baik"], ans:0, explain:"Komodo memproduksi bakteri/kit yang membantu melumpuhkan mangsanya; studi juga menyebutkan adanya komponen toksin pada air liur." }
+];
+
+const level2Species = [
+  { id:"orangutan", name:"Orangutan", hint:"Hidup di kanopi hutan hujan" },
+  { id:"bekantan", name:"Bekantan (Monyet Belanda)", hint:"Hidung panjang; hidup di hutan pesisir" },
+  { id:"rafflesia", name:"Rafflesia", hint:"Parasit, bunga besar" },
+];
+
+const level2Adaptations = [
+  { id:"longarms", text:"Lengan panjang & cengkram kuat untuk bergerak di pohon (brachiation) — cocok untuk arboreal" , match:"orangutan" },
+  { id:"noses", text:"Hidung besar membantu isyarat visual/feromon; adaptasi sosial & seksual" , match:"bekantan" },
+  { id:"parasit", text:"Hilang daun, memperoleh nutrisi dari inang; bunga besar untuk menarik lalat" , match:"rafflesia" }
+];
+
+const scenario3 = {
+  title: "Wilayah rawa pesisir dikonversi menjadi tambak. Kami menemukan bekantan makin sedikit terlihat. Jelaskan 2 penyebab ekologis dan usulkan 2 langkah mitigasi yang masuk akal (masukkan alasan singkat untuk setiap langkah).",
+  guidance: "Pikirkan perubahan habitat, sumber makanan, fragmentasi, serta solusi yang melibatkan konservasi habitat dan komunitas lokal."
+}
+
+/* State */
+let state = { level:0, score:0, l1pos:0, l1answers:[] };
+
+/* UI refs */
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const hintBtn = document.getElementById('hintBtn');
+const levelLabel = document.getElementById('level-label');
+const scoreLabel = document.getElementById('score');
+
+const level1Div = document.getElementById('level1');
+const q1text = document.getElementById('q1text');
+const choices1 = document.getElementById('choices1');
+const next1 = document.getElementById('next1');
+const skip1 = document.getElementById('skip1');
+const explain1 = document.getElementById('explain1');
+const qnum1 = document.getElementById('qnum1');
+const qcount1 = document.getElementById('qcount1');
+
+const level2Div = document.getElementById('level2');
+const adaptList = document.getElementById('adaptList');
+const zones = document.getElementById('zones');
+const check2 = document.getElementById('check2');
+const explain2 = document.getElementById('explain2');
+
+const level3Div = document.getElementById('level3');
+const scenarioText = document.getElementById('scenarioText');
+const shortAnswer = document.getElementById('shortAnswer');
+const submit3 = document.getElementById('submit3');
+const explain3 = document.getElementById('explain3');
+const example3 = document.getElementById('example3');
+
+const summaryDiv = document.getElementById('summary');
+const finalScore = document.getElementById('finalScore');
+const summaryText = document.getElementById('summaryText');
+const replay = document.getElementById('replay');
+
+/* Helpers */
+function setLevel(n){
+  state.level = n;
+  levelLabel.textContent = n;
+  scoreLabel.textContent = state.score;
+  // hide all
+  [level1Div, level2Div, level3Div, summaryDiv].forEach(d=>d.classList.add('hide'));
+  if(n===1) level1Div.classList.remove('hide');
+  if(n===2) level2Div.classList.remove('hide');
+  if(n===3) level3Div.classList.remove('hide');
+  if(n===0) { document.getElementById('intro').classList.remove('hide'); } else { document.getElementById('intro').classList.add('hide'); }
+}
+
+/* Start game */
+startBtn.addEventListener('click', ()=>{
+  state = { level:1, score:0, l1pos:0, l1answers:[] };
+  qcount1.textContent = dataLevel1.length;
+  loadLevel1();
+  setLevel(1);
+});
+
+/* Reset */
+resetBtn.addEventListener('click', ()=>{
+  state = { level:0, score:0, l1pos:0, l1answers:[] };
+  shortAnswer.value='';
+  explain1.textContent=''; explain2.textContent=''; explain3.textContent='';
+  setLevel(0);
+});
+
+/* Level 1 functions */
+function loadLevel1(){
+  const pos = state.l1pos;
+  const item = dataLevel1[pos];
+  q1text.innerHTML = `<strong>${item.q}</strong>`;
+  choices1.innerHTML = '';
+  item.choices.forEach((c, idx)=> {
+    const el = document.createElement('div');
+    el.className='choice';
+    el.textContent = c;
+    el.dataset.idx = idx;
+    el.addEventListener('click', ()=> {
+      // mark selection
+      [...choices1.children].forEach(ch=>ch.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+    choices1.appendChild(el);
+  });
+  qnum1.textContent = pos+1;
+  explain1.textContent = '';
+}
+
+next1.addEventListener('click', ()=>{
+  const selected = [...choices1.children].find(ch=>ch.classList.contains('selected'));
+  const pos = state.l1pos;
+  const item = dataLevel1[pos];
+  if(!selected){ explain1.textContent = 'Silakan pilih jawaban atau tekan Lewati.'; return; }
+  const chosen = parseInt(selected.dataset.idx);
+  const correct = (chosen === item.ans);
+  // show feedback
+  if(correct){
+    selected.classList.add('correct');
+    explain1.textContent = 'Benar! ' + item.explain;
+    state.score += 10;
+  } else {
+    selected.classList.add('wrong');
+    explain1.textContent = `Salah. Jawaban benar: "${item.choices[item.ans]}". Alasan: ${item.explain}`;
+  }
+  state.l1answers.push({ q:item.q, chosen: item.choices[chosen], correct: correct });
+  state.l1pos++;
+  scoreLabel.textContent = state.score;
+  // proceed to next or level 2 after short delay
+  setTimeout(()=>{
+    if(state.l1pos < dataLevel1.length){
+      loadLevel1();
+    } else {
+      // to level 2
+      setupLevel2();
+      setLevel(2);
+    }
+  },900);
+});
+
+skip1.addEventListener('click', ()=>{
+  state.l1pos++;
+  if(state.l1pos < dataLevel1.length) loadLevel1();
+  else { setupLevel2(); setLevel(2); }
+});
+
+/* Level 2 setup (drag & drop) */
+function setupLevel2(){
+  adaptList.innerHTML = '';
+  zones.innerHTML = '';
+  // shuffle adaptList
+  const shuffled = level2Adaptations.slice().sort(()=>Math.random()-0.5);
+  shuffled.forEach(a=>{
+    const div = document.createElement('div');
+    div.className='dragitem';
+    div.draggable = true;
+    div.id = 'drag-'+a.id;
+    div.dataset.match = a.match;
+    div.textContent = a.text;
+    div.addEventListener('dragstart', dragStart);
+    div.addEventListener('dragend', dragEnd);
+    adaptList.appendChild(div);
+  });
+  // create drop zones
+  level2Species.forEach(sp=>{
+    const wrapper = document.createElement('div');
+    wrapper.style.marginBottom = '8px';
+    wrapper.innerHTML = `<div style="font-weight:700">${sp.name}</div><div class="dropzone" data-id="${sp.id}"><small style="color:var(--muted)">${sp.hint}</small></div>`;
+    zones.appendChild(wrapper);
+    const dz = wrapper.querySelector('.dropzone');
+    dz.addEventListener('dragover', dragOver);
+    dz.addEventListener('drop', drop);
+  });
+  explain2.textContent = '';
+}
+
+/* Drag handlers */
+function dragStart(e){
+  e.dataTransfer.setData('text/plain', e.target.id);
+  e.target.classList.add('dragging');
+}
+function dragEnd(e){
+  e.target.classList.remove('dragging');
+}
+function dragOver(e){
+  e.preventDefault();
+}
+function drop(e){
+  e.preventDefault();
+  const id = e.dataTransfer.getData('text/plain');
+  const el = document.getElementById(id);
+  if(!el) return;
+  // append to dropzone
+  // ensure single item per dropzone: if exists, put back to adaptList
+  const zone = e.currentTarget;
+  if(zone.querySelector('.dragitem')) {
+    adaptList.appendChild(zone.querySelector('.dragitem'));
+  }
+  zone.appendChild(el);
+}
+
+/* Check level 2 */
+check2.addEventListener('click', ()=>{
+  // must all zones filled
+  const dzs = document.querySelectorAll('#zones .dropzone');
+  let allFilled = true;
+  dzs.forEach(z=>{
+    if(!z.querySelector('.dragitem')) allFilled = false;
+  });
+  if(!allFilled){ explain2.textContent = 'Isi semua zona sebelum memeriksa — pikirkan alasan kenapa adaptasi cocok.'; return; }
+  // score check
+  let correctCount = 0;
+  dzs.forEach(z=>{
+    const d = z.querySelector('.dragitem');
+    const expected = z.dataset.id;
+    if(d.dataset.match === expected) { correctCount++; z.style.borderColor = 'rgba(16,185,129,0.25)'; }
+    else { z.style.borderColor = 'rgba(239,68,68,0.18)'; }
+  });
+  const points = correctCount * 20;
+  state.score += points;
+  explain2.innerHTML = `Kamu benar ${correctCount} dari ${dzs.length}. (+${points} poin) <br><small>Penilaian level 2 menilai kecocokan adaptasi dan alasan ekologis.</small>`;
+  scoreLabel.textContent = state.score;
+  // proceed to level 3 after short delay
+  setTimeout(()=>{ setupLevel3(); setLevel(3); }, 1200);
+});
+
+/* Level 3 */
+function setupLevel3(){
+  scenarioText.innerHTML = `<strong>${scenario3.title}</strong><div class="explain" style="margin-top:8px">${scenario3.guidance}</div>`;
+  explain3.textContent = '';
+  shortAnswer.value = '';
+}
+
+example3.addEventListener('click', ()=>{
+  shortAnswer.value = `Penyebab: (1) Hilangnya habitat mangrove → berkurangnya tempat makan & berteduh; (2) Fragmentasi → populasi terisolasi. Mitigasi: (1) Restorasi mangrove & kawasan perdagangan berkelanjutan — alasan: memulihkan sumber pakan & jalur; (2) Buat koridor hijau dan aturan tambak berkelanjutan bersama komunitas lokal — alasan: mengurangi fragmentasi dan mempertahankan sumber daya.`;
+});
+
+submit3.addEventListener('click', ()=>{
+  const ans = shortAnswer.value.trim();
+  if(ans.length < 30){ explain3.textContent = 'Jawaban terlalu singkat. Coba jelaskan alasan dan usulan solusi minimal 2 poin masing-masing.'; return; }
+  // simple rubric:
+  // +15 jika menyebut >1 penyebab; +15 jika menyebut >1 mitigasi; + bonus 0-10 untuk alasan logis (keyword check)
+  let pts = 0;
+  // count keywords for causes
+  const lower = ans.toLowerCase();
+  const causeKeys = ['habitat','mangrove','konsumen','makanan','fragment','fragmentasi','pencemaran','konversi','terbuka','deforest'];
+  const mitigationKeys = ['restorasi','konservasi','koridor','komunitas','peraturan','perlindungan','replant','pertanian berkelanjutan','pelibatan masyarakat','zoning'];
+  const causeFound = causeKeys.some(k=>lower.includes(k));
+  const mitigateFound = mitigationKeys.some(k=>lower.includes(k));
+  // heuristic counts: count sentences that include cause-like words
+  const causeCount = causeKeys.reduce((s,k)=> s + (lower.includes(k)?1:0), 0);
+  const mitigateCount = mitigationKeys.reduce((s,k)=> s + (lower.includes(k)?1:0), 0);
+  if(causeCount >= 2) pts += 15;
+  if(mitigateCount >= 2) pts += 15;
+  // bonus reasoning: check words like "sebab","karena","sehingga","agar","mengurangi"
+  const reasoning = ['karena','sebab','sehingga','untuk','agar','mengurangi','meningkatkan','mempertahankan'];
+  const reasonScore = reasoning.reduce((s,k)=> s + (lower.includes(k)?1:0), 0);
+  pts += Math.min(10, reasonScore*2); // up to 10
+  // minimal acceptance
+  if(pts < 20){
+    explain3.innerHTML = `Jawaban dinilai kurang kuat menurut rubrik singkat (skor ${pts}). Coba tambahkan lebih banyak alasan dan langkah konkret (mis. restorasi mangrove, aturan tambak, pelibatan nelayan).`;
+    // still give small points for participation
+    state.score += 5;
+    scoreLabel.textContent = state.score;
+    setTimeout(()=> showSummary(),900);
+    return;
+  }
+  state.score += 30 + pts; // base 30 + rubric pts
+  scoreLabel.textContent = state.score;
+  explain3.innerHTML = `Jawaban diterima. Rubrik menambahkan +${pts} poin karena alasan & mitigasi. (+${30+pts} poin)`;
+  setTimeout(()=> showSummary(),1000);
+});
+
+function showSummary(){
+  setLevel(0);
+  summaryDiv.classList.remove('hide');
+  finalScore.textContent = state.score;
+  // create summary text
+  let t = `<div>Kamu menyelesaikan game dengan <strong>${state.score}</strong> poin.</div>`;
+  t += `<div style="margin-top:10px"><strong>Ringkasan jawaban Level 1:</strong><ul>`;
+  state.l1answers.forEach(a=> t += `<li>${a.q} — Jawaban: ${a.chosen} — ${a.correct?'<span style="color:#7ee787">Benar</span>':'<span style="color:#ff9b9b">Salah</span>'}</li>`);
+  t += `</ul></div>`;
+  t += `<div style="margin-top:8px"><strong>Catatan:</strong> Untuk meningkatkan kualitas pembelajaran, tambahkan gambar spesies (ganti data di script) dan perluas bank soal/revisi rubrik penilaian.</div>`;
+  summaryText.innerHTML = t;
+  // set final state
+  state.level = 0;
+}
+
+/* replay */
+replay.addEventListener('click', ()=>{
+  state = { level:0, score:0, l1pos:0, l1answers:[] };
+  setLevel(0);
+  summaryDiv.classList.add('hide');
+});
+
+/* hint and other small handlers */
+hintBtn.addEventListener('click', ()=>{
+  alert('Contoh jawaban Level 3 (ringkasan):\nPenyebab: konversi mangrove & fragmentasi. Mitigasi: restorasi mangrove + pelibatan komunitas untuk praktik tambak berkelanjutan.\n(Tekan "Tampilkan Contoh" di Level 3 untuk meng-copy contoh ke kotak teks.)');
+});
+
+/* initial */
+setLevel(0);
+</script>
+</body>
+</html>
